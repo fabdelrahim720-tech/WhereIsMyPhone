@@ -6,7 +6,7 @@
         android:allowBackup="true"
         android:label="أين أنت يا هاتفي"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault">
 
         <activity
             android:name=".MainActivity"
