@@ -25,124 +25,116 @@ class MainActivity : AppCompatActivity() {
     private var ringtonePlayer: MediaPlayer? = null
     private lateinit var statusText: TextView
 
-    private val micPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (::statusText.isInitialized) {
-            statusText.text = if (granted) {
-                "تم منح إذن الميكروفون. جاهز للاستماع أو الاختبار"
-            } else {
-                "لم يتم منح إذن الميكروفون، لكن يمكنك اختبار الصوت"
-            }
-        }
-    }
-
     private val speechLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        try {
-            if (result.resultCode == RESULT_OK) {
-                val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                val heardText = matches?.joinToString(" ")?.lowercase(Locale.getDefault()) ?: ""
+        if (result.resultCode == RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val heardText = matches?.joinToString(" ")?.lowercase(Locale.getDefault()) ?: ""
 
-                if (heardText.contains("أين") || heardText.contains("هاتفي") || heardText.contains("وين")) {
-                    statusText.text = "تم سماع: \"$heardText\"\nجاري تشغيل التنبيه!"
-                    startAlarmSound()
-                } else {
-                    statusText.text = "تم سماع: \"$heardText\"\nقل: أين يا هاتفي"
-                }
+            if (heardText.contains("أين") || heardText.contains("هاتفي") || heardText.contains("وين")) {
+                statusText.text = "تم سماع: \"$heardText\"\nجاري تشغيل التنبيه!"
+                startAlarmSound()
             } else {
-                statusText.text = "لم يتم التقاط صوت، حاول مرة أخرى"
+                statusText.text = "تم سماع: \"$heardText\"\nقل: أين يا هاتفي"
             }
-        } catch (e: Exception) {
-            statusText.text = "خطأ في نتيجة الصوت: ${e.message}"
+        } else {
+            statusText.text = "لم يتم التقاط صوت، حاول مرة أخرى"
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        try {
-            val layout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#121212"))
-                setPadding(48, 48, 48, 48)
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#121212"))
+            setPadding(48, 48, 48, 48)
+        }
+
+        val titleText = TextView(this).apply {
+            text = "أين أنت يا هاتفي"
+            textSize = 26f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 32)
+        }
+
+        statusText = TextView(this).apply {
+            text = "جاهز للاستماع أو الاختبار"
+            textSize = 18f
+            setTextColor(Color.parseColor("#A5D6A7"))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 48)
+        }
+
+        val listenButton = Button(this).apply {
+            text = "اسمع: أين يا هاتفي"
+            textSize = 18f
+            setPadding(32, 28, 32, 28)
+            setOnClickListener { ensureMicAndListen() }
+        }
+
+        val testAlarmButton = Button(this).apply {
+            text = "اختبار صوت التنبيه"
+            textSize = 16f
+            setPadding(32, 24, 32, 24)
+            setOnClickListener {
+                statusText.text = "تشغيل صوت التنبيه..."
+                startAlarmSound()
             }
+        }
 
-            val titleText = TextView(this).apply {
-                text = "أين أنت يا هاتفي"
-                textSize = 26f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                setPadding(0, 0, 0, 32)
+        val stopAlarmButton = Button(this).apply {
+            text = "إيقاف الصوت"
+            textSize = 16f
+            setPadding(32, 24, 32, 24)
+            setOnClickListener {
+                stopAlarmSound()
+                statusText.text = "تم إيقاف الصوت"
             }
+        }
 
-            statusText = TextView(this).apply {
-                text = "جاهز للاستماع أو الاختبار"
-                textSize = 18f
-                setTextColor(Color.parseColor("#A5D6A7"))
-                gravity = Gravity.CENTER
-                setPadding(0, 0, 0, 48)
-            }
+        val spacer1 = TextView(this).apply { height = 24 }
+        val spacer2 = TextView(this).apply { height = 24 }
 
-            val listenButton = Button(this).apply {
-                text = "اسمع: أين يا هاتفي"
-                textSize = 18f
-                setPadding(32, 28, 32, 28)
-                setOnClickListener { startVoiceListening() }
-            }
+        layout.addView(titleText)
+        layout.addView(statusText)
+        layout.addView(listenButton)
+        layout.addView(spacer1)
+        layout.addView(testAlarmButton)
+        layout.addView(spacer2)
+        layout.addView(stopAlarmButton)
 
-            val testAlarmButton = Button(this).apply {
-                text = "اختبار صوت التنبيه"
-                textSize = 16f
-                setPadding(32, 24, 32, 24)
-                setOnClickListener {
-                    statusText.text = "تشغيل صوت التنبيه..."
-                    startAlarmSound()
-                }
-            }
+        setContentView(layout)
+    }
 
-            val stopAlarmButton = Button(this).apply {
-                text = "إيقاف الصوت"
-                textSize = 16f
-                setPadding(32, 24, 32, 24)
-                setOnClickListener {
-                    stopAlarmSound()
-                    statusText.text = "تم إيقاف الصوت"
-                }
-            }
-
-            val spacer1 = TextView(this).apply { height = 24 }
-            val spacer2 = TextView(this).apply { height = 24 }
-
-            layout.addView(titleText)
-            layout.addView(statusText)
-            layout.addView(listenButton)
-            layout.addView(spacer1)
-            layout.addView(testAlarmButton)
-            layout.addView(spacer2)
-            layout.addView(stopAlarmButton)
-
-            setContentView(layout)
-
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
-        } catch (e: Exception) {
-            val errorView = TextView(this).apply {
-                text = "حدث خطأ أثناء التشغيل:\n${e.javaClass.simpleName}: ${e.message}"
-                textSize = 16f
-                setTextColor(Color.RED)
-                setPadding(32, 32, 32, 32)
-            }
-            setContentView(errorView)
+    private fun ensureMicAndListen() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchSpeechRecognizer()
+        } else {
+            ActivityCompatRequestFallback()
         }
     }
 
-    private fun startVoiceListening() {
+    private val micPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchSpeechRecognizer()
+        } else {
+            statusText.text = "يلزم السماح بالميكروفون لسماع: أين يا هاتفي"
+        }
+    }
+
+    private fun ActivityCompatRequestFallback() {
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun launchSpeechRecognizer() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(
@@ -154,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             }
             speechLauncher.launch(intent)
         } catch (e: Exception) {
-            statusText.text = "خدمة التعرف على الصوت غير متاحة أو حدث خطأ: ${e.message}"
+            statusText.text = "خدمة التعرف على الصوت غير متاحة على هذا الجهاز"
         }
     }
 
@@ -181,20 +173,16 @@ class MainActivity : AppCompatActivity() {
                 start()
             }
         } catch (e: Exception) {
-            statusText.text = "تعذر تشغيل صوت التنبيه: ${e.message}"
+            statusText.text = "تعذر تشغيل صوت التنبيه"
         }
     }
 
     private fun stopAlarmSound() {
-        try {
-            ringtonePlayer?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
-            }
-        } catch (_: Exception) {
-        } finally {
-            ringtonePlayer = null
+        ringtonePlayer?.let {
+            if (it.isPlaying) it.stop()
+            it.release()
         }
+        ringtonePlayer = null
     }
 
     override fun onDestroy() {
